@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Stopwatch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background 0.5s ease;
+            overflow-x: hidden;
+        }
+
+        /* Theme backgrounds */
+        body.purple { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        body.ocean { 
+            background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        body.sunset { 
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        body.forest { 
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        body.midnight { 
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        body.candy { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        body.solar { 
+            background: linear-gradient(135deg, #f83600 0%, #f9d423 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(50px) rotate(360deg); opacity: 0; }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 550px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            backdrop-filter: blur(10px);
+            transition: background 0.5s ease;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2em;
+            transition: color 0.3s ease;
+        }
+
+        .theme-toggle {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .theme-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.2);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .theme-btn.active {
+            transform: scale(1.3);
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .theme-purple { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .theme-ocean { background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%); }
+        .theme-sunset { background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%); }
+        .theme-forest { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .theme-midnight { background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); }
+        .theme-candy { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .theme-solar { background: linear-gradient(135deg, #f83600 0%, #f9d423 100%); }
+
+
+        .stopwatch-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+
+        .stopwatch-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        .stopwatch-display.running::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 200%; }
+        }
+
+        .time {
+            font-size: 4em;
+            font-weight: bold;
+            color: white;
+            font-variant-numeric: tabular-nums;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .milliseconds {
+            font-size: 0.5em;
+            opacity: 0.8;
+        }
+
+        .mode-indicator {
+            position: relative;
+            z-index: 1;
+            color: white;
+            font-size: 0.9em;
+            margin-top: 10px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .pause-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .lap-btn {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .sound-btn {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .features-bar {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+            color: #495057;
+        }
+
+        .feature-icon {
+            font-size: 1.3em;
+        }
+
+        .laps-container {
+            max-height: 350px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .laps-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .laps-container::-webkit-scrollbar-track {
+            background: #e9ecef;
+            border-radius: 10px;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .lap-title {
+            font-size: 1.2em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .lap-number {
+            font-weight: bold;
+            color: #667eea;
+            min-width: 80px;
+        }
+
+        .lap-time {
+            font-variant-numeric: tabular-nums;
+            color: #495057;
+        }
+
+        .lap-diff {
+            font-size: 0.9em;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .fastest {
+            background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+        }
+
+        .slowest {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #6c757d;
+            padding: 30px;
+            font-style: italic;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            animation: slideInRight 0.3s ease, slideOutRight 0.3s ease 2.7s;
+            display: none;
+        }
+
+        .notification.show {
+            display: block;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(400px); opacity: 0; }
+        }
+
+        .fullscreen-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .fullscreen-btn:hover {
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        @media (max-width: 600px) {
+            .time {
+                font-size: 3em;
+            }
+            .theme-btn {
+                width: 30px;
+                height: 30px;
+            }
+            button {
+                padding: 12px 20px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body class="purple">
+    <div class="particles" id="particles"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>⏱️ Stopwatch Pro</h1>
+            <div class="theme-toggle">
+                <div class="theme-btn theme-purple active" onclick="changeTheme('purple')" title="Purple Dream"></div>
+                <div class="theme-btn theme-ocean" onclick="changeTheme('ocean')" title="Ocean Breeze"></div>
+                <div class="theme-btn theme-sunset" onclick="changeTheme('sunset')" title="Sunset Glow"></div>
+                <div class="theme-btn theme-forest" onclick="changeTheme('forest')" title="Forest Fresh"></div>
+                <div class="theme-btn theme-midnight" onclick="changeTheme('midnight')" title="Midnight Blue"></div>
+                <div class="theme-btn theme-candy" onclick="changeTheme('candy')" title="Candy Pop"></div>
+                <div class="theme-btn theme-solar" onclick="changeTheme('solar')" title="Solar Flare"></div>
+            </div>
+        </div>
+
+        <div class="features-bar">
+            <div class="feature-item">
+                <span id="themeText"></span>
+            </div>
+        </div>
+        
+        <div class="stopwatch-display" id="display">
+            <div class="time">
+                <span id="minutes">00</span>:<span id="seconds">00</span><span class="milliseconds">.<span id="milliseconds">00</span></span>
+            </div>
+            <div class="mode-indicator" id="modeIndicator">Ready to Start</div>
+        </div>
+
+        <div class="controls">
+            <button class="start-btn" id="startBtn" onclick="start()"><span>▶ Start</span></button>
+            <button class="pause-btn" id="pauseBtn" onclick="pause()" disabled><span>⏸ Pause</span></button>
+            <button class="lap-btn" id="lapBtn" onclick="recordLap()" disabled><span>🏁 Lap</span></button>
+            <button class="reset-btn" id="resetBtn" onclick="reset()"><span>↻ Reset</span></button>
+            <button class="sound-btn" id="soundBtn" onclick="toggleSound()"><span>🔊 Sound</span></button>
+        </div>
+
+        <div class="laps-container" id="lapsContainer">
+            <div class="empty-state">
+                🚀 Start the stopwatch and press "Lap" to record time intervals
+            </div>
+        </div>
+    </div>
+
+    <button class="fullscreen-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen">⛶</button>
+    <div class="notification" id="notification"></div>
+
+    <script>
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let laps = [];
+        let currentTheme = 'purple';
+        let soundEnabled = true;
+
+        const themes = {
+            purple: { name: 'Purple Dream', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+            ocean: { name: 'Ocean Breeze', gradient: 'linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%)' },
+            sunset: { name: 'Sunset Glow', gradient: 'linear-gradient(135deg, #ff6b6b 0%, #feca57 100%)' },
+            forest: { name: 'Forest Fresh', gradient: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' },
+            midnight: { name: 'Midnight Blue', gradient: 'linear-gradient(135deg, #2c3e50 0%, #3498db 100%)' },
+            candy: { name: 'Candy Pop', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
+            solar: { name: 'Solar Flare', gradient: 'linear-gradient(135deg, #f83600 0%, #f9d423 100%)' }
+        };
+
+        // Initialize particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            particlesContainer.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.width = particle.style.height = (Math.random() * 10 + 5) + 'px';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        createParticles();
+
+        function changeTheme(theme) {
+            currentTheme = theme;
+            document.body.className = theme;
+            
+            // Update display background
+            document.getElementById('display').style.background = themes[theme].gradient;
+            
+            // Update container background with theme color
+            const container = document.querySelector('.container');
+            const themeColors = {
+                purple: 'rgba(102, 126, 234, 0.15)',
+                ocean: 'rgba(33, 147, 176, 0.15)',
+                sunset: 'rgba(255, 107, 107, 0.15)',
+                forest: 'rgba(17, 153, 142, 0.15)',
+                midnight: 'rgba(44, 62, 80, 0.15)',
+                candy: 'rgba(240, 147, 251, 0.15)',
+                solar: 'rgba(248, 54, 0, 0.15)'
+            };
+            container.style.background = `linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 50%, ${themeColors[theme]} 100%)`;
+            
+            // Update theme text
+            document.getElementById('themeText').textContent = themes[theme].name;
+            
+            // Update active theme button
+            document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            showNotification(`Theme changed to ${themes[theme].name}! 🎨`);
+            playSound(800, 0.1);
+        }
+
+        function start() {
+            if (!isRunning) {
+                startTime = Date.now() - elapsedTime;
+                timerInterval = setInterval(updateDisplay, 10);
+                isRunning = true;
+                
+                document.getElementById('display').classList.add('running');
+                document.getElementById('modeIndicator').textContent = '⏱️ Running...';
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('pauseBtn').disabled = false;
+                document.getElementById('lapBtn').disabled = false;
+                
+                playSound(600, 0.1);
+            }
+        }
+
+        function pause() {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                isRunning = false;
+                
+                document.getElementById('display').classList.remove('running');
+                document.getElementById('modeIndicator').textContent = '⏸️ Paused';
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('pauseBtn').disabled = true;
+                document.getElementById('lapBtn').disabled = true;
+                
+                playSound(400, 0.1);
+            }
+        }
+
+        function reset() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            startTime = 0;
+            elapsedTime = 0;
+            laps = [];
+            
+            updateDisplay();
+            updateLapsDisplay();
+            
+            document.getElementById('display').classList.remove('running');
+            document.getElementById('modeIndicator').textContent = 'Ready to Start';
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('lapBtn').disabled = true;
+            
+            playSound(300, 0.15);
+            showNotification('Stopwatch reset! 🔄');
+        }
+
+        function updateDisplay() {
+            if (isRunning) {
+                elapsedTime = Date.now() - startTime;
+            }
+            
+            const totalMilliseconds = Math.floor(elapsedTime / 10);
+            const minutes = Math.floor(totalMilliseconds / 6000);
+            const seconds = Math.floor((totalMilliseconds % 6000) / 100);
+            const milliseconds = totalMilliseconds % 100;
+            
+            document.getElementById('minutes').textContent = minutes.toString().padStart(2, '0');
+            document.getElementById('seconds').textContent = seconds.toString().padStart(2, '0');
+            document.getElementById('milliseconds').textContent = milliseconds.toString().padStart(2, '0');
+        }
+
+        function recordLap() {
+            if (isRunning) {
+                const lapTime = elapsedTime;
+                laps.push(lapTime);
+                updateLapsDisplay();
+                playSound(700, 0.1);
+                showNotification(`Lap ${laps.length} recorded! 🏁`);
+            }
+        }
+
+        function formatTime(ms) {
+            const totalMilliseconds = Math.floor(ms / 10);
+            const minutes = Math.floor(totalMilliseconds / 6000);
+            const seconds = Math.floor((totalMilliseconds % 6000) / 100);
+            const milliseconds = totalMilliseconds % 100;
+            
+            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(2, '0')}`;
+        }
+
+        function updateLapsDisplay() {
+            const container = document.getElementById('lapsContainer');
+            
+            if (laps.length === 0) {
+                container.innerHTML = '<div class="empty-state">🚀 Start the stopwatch and press "Lap" to record time intervals</div>';
+                return;
+            }
+
+            const lapDiffs = [];
+            for (let i = 0; i < laps.length; i++) {
+                const diff = i === 0 ? laps[0] : laps[i] - laps[i - 1];
+                lapDiffs.push(diff);
+            }
+
+            const fastestLap = Math.min(...lapDiffs);
+            const slowestLap = Math.max(...lapDiffs);
+
+            let html = '<div class="lap-title">📊 Lap Times</div>';
+            
+            for (let i = laps.length - 1; i >= 0; i--) {
+                const lapDiff = lapDiffs[i];
+                const isFastest = lapDiffs.length > 1 && lapDiff === fastestLap;
+                const isSlowest = lapDiffs.length > 1 && lapDiff === slowestLap;
+                const className = isFastest ? 'fastest' : (isSlowest ? 'slowest' : '');
+                
+                html += `
+                    <div class="lap-item ${className}">
+                        <span class="lap-number">${isFastest ? '🏆 ' : isSlowest ? '🐌 ' : ''}Lap ${i + 1}</span>
+                        <span class="lap-time">${formatTime(laps[i])}</span>
+                        <span class="lap-diff">+${formatTime(lapDiff)}</span>
+                    </div>
+                `;
+            }
+
+            if (laps.length > 1) {
+                const avgLap = lapDiffs.reduce((a, b) => a + b, 0) / lapDiffs.length;
+                html += `
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-label">📊 Total Laps</div>
+                            <div class="stat-value">${laps.length}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">⏱️ Average</div>
+                            <div class="stat-value">${formatTime(avgLap)}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">🏆 Fastest</div>
+                            <div class="stat-value">${formatTime(fastestLap)}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">🐌 Slowest</div>
+                            <div class="stat-value">${formatTime(slowestLap)}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundBtn');
+            const status = document.getElementById('soundStatus');
+            if (soundEnabled) {
+                btn.innerHTML = '<span>🔊 Sound</span>';
+                status.textContent = 'Sound ON';
+                playSound(600, 0.1);
+                showNotification('Sound enabled! 🔊');
+            } else {
+                btn.innerHTML = '<span>🔇 Sound</span>';
+                status.textContent = 'Sound OFF';
+                showNotification('Sound disabled 🔇');
+            }
+        }
+
+        function playSound(frequency, duration) {
+            if (!soundEnabled) return;
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+                showNotification('Fullscreen mode activated! 🖥️');
+            } else {
+                document.exitFullscreen();
+                showNotification('Fullscreen mode deactivated 📱');
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!isRunning && !document.getElementById('startBtn').disabled) {
+                    start();
+                } else if (isRunning) {
+                    pause();
+                }
+            } else if (e.code === 'KeyL' && isRunning) {
+                recordLap();
+            } else if (e.code === 'KeyR') {
+                reset();
+            }
+        });
+    </script>
+</body>
+</html>
